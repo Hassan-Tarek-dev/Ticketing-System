@@ -1,0 +1,132 @@
+services:
+  # ── Infrastructure ─────────────────────────────────────────────────────────
+  mongodb:
+    image: mongo:4.4
+    container_name: mongodb_${ENV_NAME}
+    restart: always
+    volumes:
+      - mongo_data_${ENV_NAME}:/data/db
+    networks:
+      - ticketing-net
+
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: rabbitmq_${ENV_NAME}
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data_${ENV_NAME}:/var/lib/rabbitmq
+    networks:
+      - ticketing-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Monitoring (The Bonus!) ────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus_${ENV_NAME}
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - ticketing-net
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana_${ENV_NAME}
+    ports:
+      - "3000:3000"
+    networks:
+      - ticketing-net
+
+  # ── Microservices ──────────────────────────────────────────────────────────
+  ticket-service:
+    build: ./ticket-service
+    container_name: ticket-service_${ENV_NAME}
+    restart: always
+    ports:
+      - "${PORT_TICKET}:3001"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/ticket_db_${ENV_NAME}
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ticketing-net
+
+  support-service:
+    build: ./support-service
+    container_name: support-service_${ENV_NAME}
+    restart: always
+    ports:
+      - "${PORT_SUPPORT}:3002"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/support_db_${ENV_NAME}
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ticketing-net
+
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service_${ENV_NAME}
+    restart: always
+    ports:
+      - "${PORT_NOTIFICATION}:3003"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/notification_db_${ENV_NAME}
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ticketing-net
+
+  reporting-service:
+    build: ./reporting-service
+    container_name: reporting-service_${ENV_NAME}
+    restart: always
+    ports:
+      - "${PORT_REPORTING}:3004"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/reporting_db_${ENV_NAME}
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ticketing-net
+
+  frontend:
+    build: ./frontend
+    container_name: frontend_${ENV_NAME}
+    restart: always
+    ports:
+      - "${PORT_FRONTEND}:80"
+    depends_on:
+      - ticket-service
+      - support-service
+      - notification-service
+      - reporting-service
+    networks:
+      - ticketing-net
+
+# ── Volumes & Networks ─────────────────────────────────────────────────────
+volumes:
+  mongo_data_development:
+  mongo_data_testing:
+  mongo_data_production:
+  rabbitmq_data_development:
+  rabbitmq_data_testing:
+  rabbitmq_data_production:
+
+networks:
+  ticketing-net:
+    driver: bridge
