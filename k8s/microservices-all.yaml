@@ -1,0 +1,155 @@
+# ── Ticket Service ───────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ticket-service-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ticket-service
+  template:
+    metadata:
+      labels:
+        app: ticket-service
+    spec:
+      containers:
+      - name: ticket-service
+        image: ticket-service:k8s
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 3001
+        env:
+        - name: MONGO_URI
+          value: "mongodb://mongodb-service:27017/ticket_db_k8s"
+        - name: RABBITMQ_URL
+          value: "amqp://guest:guest@rabbitmq-service:5672"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ticket-service
+spec:
+  selector:
+    app: ticket-service
+  ports:
+    - protocol: TCP
+      port: 3001
+      targetPort: 3001
+---
+# ── Support Service ──────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: support-service-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: support-service
+  template:
+    metadata:
+      labels:
+        app: support-service
+    spec:
+      containers:
+      - name: support-service
+        image: support-service:k8s
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 3002
+        env:
+        - name: MONGO_URI
+          value: "mongodb://mongodb-service:27017/support_db_k8s"
+        - name: RABBITMQ_URL
+          value: "amqp://guest:guest@rabbitmq-service:5672"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: support-service
+spec:
+  selector:
+    app: support-service
+  ports:
+    - protocol: TCP
+      port: 3002
+      targetPort: 3002
+---
+# ── Notification Service ─────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      containers:
+      - name: notification-service
+        image: notification-service:k8s
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 3003
+        env:
+        - name: MONGO_URI
+          value: "mongodb://mongodb-service:27017/notification_db_k8s"
+        - name: RABBITMQ_URL
+          value: "amqp://guest:guest@rabbitmq-service:5672"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+spec:
+  selector:
+    app: notification-service
+  ports:
+    - protocol: TCP
+      port: 3003
+      targetPort: 3003
+---
+# ── Reporting Service ────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reporting-service-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reporting-service
+  template:
+    metadata:
+      labels:
+        app: reporting-service
+    spec:
+      containers:
+      - name: reporting-service
+        image: reporting-service:k8s
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 3004
+        env:
+        - name: MONGO_URI
+          value: "mongodb://mongodb-service:27017/reporting_db_k8s"
+        - name: RABBITMQ_URL
+          value: "amqp://guest:guest@rabbitmq-service:5672"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reporting-service
+spec:
+  selector:
+    app: reporting-service
+  ports:
+    - protocol: TCP
+      port: 3004
+      targetPort: 3004

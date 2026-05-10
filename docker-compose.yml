@@ -11,6 +11,8 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.12-management
+    ports:
+      - "15672:15672"
     container_name: rabbitmq_${ENV_NAME}
     restart: always
     environment:
@@ -29,6 +31,8 @@ services:
   # ── Monitoring (The Bonus!) ────────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
     container_name: prometheus_${ENV_NAME}
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
